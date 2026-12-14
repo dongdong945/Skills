@@ -19,7 +19,7 @@ When working with, reading, reviewing, comparing, debugging or analyzing C code 
 
 ## How to Use This Skill
 
-When helping with `-fbounds-safety` adoption or code changes, ask clarifying questions about the user's codebase and goals before suggesting changes. For complex tasks involving multiple files or non-trivial annotation decisions, use plan mode to propose an approach before implementing.
+先从已有请求和代码确定目标与风险。复杂迁移说明范围和验证方法，仅在目标、行为或授权仍有实质歧义时追问。
 
 # `-fbounds-safety` Language Extension
 
@@ -27,9 +27,9 @@ When helping with `-fbounds-safety` adoption or code changes, ask clarifying que
 
 ## Detailed Documentation
 
-### Required reading before adoption work
+### 按需查证
 
-You MUST have fully read the following three documents (via the Read tool) at the start of an adoption task, and re-read them via the Read tool before any source-modifying step in the adoption workflow unless their content is verifiably fresh in your active context:
+迁移查采用策略，指针与注解语义查语言参考，复杂模式或诊断查常见陷阱。跨项时组合阅读，复用仍适用的材料。
 
 - [adoption-strategies.md](references/adoption-strategies.md) — the workflow for adopting `-fbounds-safety` in an existing C project (full and header-only modes).
 - [language-overview.md](references/language-overview.md) — the language reference for `-fbounds-safety`: pointer kinds, annotations, and the rules that govern them.
