@@ -9,7 +9,7 @@ description: Use when 用户要求触发 iOS 或 Xcode 项目的正式包打包�
 
 用于递增 Xcode 项目的 Build Number，更新 `fastlane/release-notes.txt`，并通过提交与推送触发 Release 正式包打包。
 
-默认采用最低成本的直接执行方式，无需深度推理，不做与打包无关的扩展分析。
+仅在本次明确授权相应打包与推送时执行。先核对项目配置真源和 CI 触发契约。若工程由 project.yml 生成，遵守项目约定，不直接改生成物。下列提交范围不兼容时先报告差异，保留现场。
 
 ## 执行步骤
 
@@ -43,22 +43,5 @@ description: Use when 用户要求触发 iOS 或 Xcode 项目的正式包打包�
      ```
 9. 仅暂存本次修改的所有 `*.xcodeproj/project.pbxproj` 和 `fastlane/release-notes.txt`。对这些路径执行 `git diff --cached --check -- <paths>`，并确认其 diff 与路径列表。
 10. 执行 `git commit --only -m "chore: 🔧 更新 build 至 NEW_BUILD 并打正式包" -- <paths>`。提交只能包含项目描述文件和 `fastlane/release-notes.txt`，不得混入既有暂存内容。
-11. 使用 `git show --format= --name-only HEAD` 验证提交路径仅为上述文件，再执行 `git push`。
+11. 使用 `git show --format= --name-only HEAD` 验证提交路径仅为上述文件，核对远端、目标分支及全部待推送提交仅在授权范围内后，正常推送当前分支，单独报告 CI 实际状态。
 12. 按固定格式返回项目名、Build Number、Marketing Version、打包环境、分支和 Commit 信息；如仍有既有改动，明确说明其未被本次提交包含。
-
-## 快速检查
-
-- 只在非 `main` / `master` 分支执行。
-- 所有 `CURRENT_PROJECT_VERSION` 必须同步更新。
-- 所有 `MARKETING_VERSION` 必须一致，且 `release-notes.txt` 第一行必须为 `PROJECT_NAME vMARKETING_VERSION`。
-- `release-notes.txt` 的打包环境必须是 `Release`。
-- 摘要必须基于上次打包后的全部非合并提交；没有历史打包提交时必须为 `初始化打包`。
-- 测试内容必须包含 `Build NEW_BUILD`，且下一行只能有一句中文摘要。
-- 提交只能包含本次修改的 `*.xcodeproj/project.pbxproj` 与 `fastlane/release-notes.txt`；已暂存或未暂存的其他内容必须保留。
-- 输出结果必须使用固定模板。
-
-- 优先直接执行既定流程，无需深度推理或额外方案比较。
-
-## 资源
-
-- 无额外资源文件。
