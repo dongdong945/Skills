@@ -24,7 +24,7 @@ Use this skill whenever the request is about any of the following, whether or no
 - Split-screen multitasking, Stage Manager, or a resizable scene.
 - Any deprecated API named in the Scope section below.
 
-The request does not have to be technical. "Get my app ready for the iPhone Duo", "optimize this app for the foldable iPhone", and "make this app resize properly" all activate this skill. iPhone Duo is the foldable iPhone, so treat questions about iPhone Duo or the foldable iPhone as the same request. Treat a request about the foldable iPhone Duo as a request for every task in the Task Registry, because a screen that changes size exposes all of them at once.
+按请求范围选择任务。整应用窗口适配检查全部相关类别，单个 API 迁移、咨询和审查不扩展为整应用修改。
 
 ## Purpose
 
@@ -48,7 +48,7 @@ This skill performs **specific, targeted modernizations** in both **Swift and Ob
 ## Core Principles
 
 1. **Closest to consumer** — Prefer information nearest the point of use (e.g., view's trait collection over window's).
-2. **Always apply a replacement when the target API is present.** A TODO alone is a failure. **An empty diff for a file containing the target API is also a failure.** If the file contains the target deprecated API and a concrete replacement is feasible under any pattern in the active task's reference file, apply it. Only skip when the target API appears exclusively inside dead code (`#if 0`/`#endif`). When uncertain between two valid replacements, pick the one that best fits the user's request rather than producing an empty diff. **Never silently skip a file**: if you are unwilling to apply a change, talk to the user about possible options — never produce no output for it. **Do not get stuck weighing edge cases on simple files; when the substitution is obvious, apply it and move on.**
+2. 授权修改范围内的安全替换直接完成。只读评审、无适用变更、死代码或无法安全替换时说明原因，不制造差异。
 3. **TODOs must be actionable.** State why the change is needed, what the replacement would look like, and any lifecycle or threading concerns. Place the TODO on its own line above the unchanged code, never inline. A vague TODO ("fix this later") is worse than none, because it consumes review attention and informs nobody.
 
    **Indent every line of an inserted comment to match the line it precedes.** A continuation line at a different indent leaves the block misaligned. Re-emitting the following line to realign it edits a line you were not asked to touch.
@@ -68,7 +68,7 @@ This skill performs **specific, targeted modernizations** in both **Swift and Ob
 
 ## Prerequisites
 
-Run all three checks once per project, before Phase 1. These checks are read-only: add no key, change no value, and delete no key, in the `Info.plist` or in the build settings. Report what you read, then continue with the workflow. An app that fails a check cannot resize, whatever the source code says.
+整应用适配或窗口准入相关问题只读核对以下三项。已有同版本证据可复用，单项源码咨询不扩大检查。
 
 Read each key in the target `Info.plist` and in the build settings. Build settings live in the project file and in any `.xcconfig`. The build merges every source, so read them all before you report. A key missing from one source proves nothing. When two sources set the same key, the project file wins.
 
@@ -96,11 +96,11 @@ Both keys in the last row stay exactly as you found them. Never delete `UIRequir
 | `[UIScreen mainScreen].scale` (ObjC) inside a UIView/UIViewController instance method, used inline (not stored) | `self.traitCollection.displayScale` |
 | `UIScreen.main.scale` inside `layoutSubviews`, `drawRect:`, `updateConstraints`, or `viewIsAppearing:` | `self.traitCollection.displayScale` (no registration needed — UIKit auto-calls these on trait change) |
 
-**Do not over-think simple substitutions.** If the enclosing class is `UIView`/`UIViewController` and the value isn't being assigned to an ivar, layer property, constraint, or stored image, just substitute. **Empty diffs on simple files are the most common mistake — apply the substitution and move on.** Reach for the decision tree only when the simple case doesn't fit (non-view class, cached value, class/static method, special user instructions).
+Use the decision tree when the simple case does not fit.
 
 ### Phase 1: Detection
 
-Identify patterns to modernize using each relevant task file's detection patterns. Run detection for every task in the Task Registry that applies to this codebase, not just one — see [Task Registry](#task-registry) below.
+只检测当前范围内适用的模式。
 
 ### Phase 2: Analysis
 
@@ -112,45 +112,11 @@ For each occurrence, read surrounding context to understand:
 
 The active task's reference file may add task-specific bullets to this list.
 
-Use subagents to identify code that needs to be updated to keep your context window small.
+### 决策、实施与复核
 
-### Phase 3: Decision & Validation
-
-| Condition | Action |
-|-----------|--------|
-| Safe 1:1 replacement exists | **Apply it.** No added commentary (no `// TODO: FIXME`, no `// TODO`, no `// FIXME` — just the replacement). Use the replacement specified by the active task's reference file. |
-| Multiple valid approaches or code relocation >10 lines | **Ask the user.** |
-| No safe replacement possible (extremely rare) | **Add todo** with an explicit task outlined for the user. Never produce a silent empty diff. Re-check every pattern with a subagent before concluding nothing applies. |
-
-Use subagents to validate against the active task's Post-file Checklist before any code change.
-
-### Phase 3b: File Processing Completeness
-
-**Process EVERY file that contains the target deprecated API.** Do not stop early, skip files, or silently drop files from the work queue. A file that was identified in Phase 1 but produces no diff and no skip explanation is a processing failure.
-
-**Explicit file tracking:** At the start of processing, write out the complete list of files to be modified using available task / todo tools or a markdown file. As you process each file, mark it done. Before finishing, compare this list against your output — any file without a diff or an explicit skip reason is a failure that must be addressed before completing.
-
-**Context size:** If you are concerned about context size, use subagents to process individual files or tasks.
-
-**Silent-drop prevention:** Before finishing, use subagents to compare the list of files you were given against the list of files you produced output for. If any file is missing from your output, go back and process it. Common causes of silent drops:
-- **File size:** Large files (1000+ lines) are not exempt. Process them with the same approach.
-- **Complexity:** Files with preprocessor macros, complex class hierarchies, or unusual code patterns still need changes.
-- **Project grouping:** Do not skip all files from a specific project or directory. If you notice you've dropped multiple files from the same project, that indicates a systematic issue — investigate and fix.
-- **Ambiguity:** If you're unsure how to fix a file, ask the user — do not silently produce an empty diff.
-
-**Large or complex files:** Files with heavy preprocessor usage (`#if`/`#ifdef` nesting), 1000+ lines, or less common patterns (C++ interop, `dispatch_once` caching, deeply nested macros) are not exempt from processing. If the target API appears in such a file, apply the same decision tree. If the file is too large to edit in one pass, process the deprecated API usages one at a time. Use subagents if helpful. If you genuinely cannot determine a safe replacement due to macro expansion or preprocessor complexity, ask the user — never silently skip it.
-
-**Batch processing discipline:** When processing a list of files, do NOT attempt to analyze all files first and then produce all diffs at once. Instead, process files **one at a time or in small batches (3–5 files)**: read context, decide, produce the diff, then move to the next batch. This prevents the tail end of the file list from being silently dropped due to output limits or context exhaustion. If you notice you have produced output for fewer files than you were given, STOP and process the remaining files before finishing.
-
-If you find empty diffs for files that should have straightforward replacements, go back and process them — straightforward files are fast to handle and should never be dropped.
-
-### Phase 4: Implementation
-
-Apply the active task's implementation gates, rules, and post-file checklist from its reference file. The pattern-specific decision tree, gate questions, and validation rules live alongside the patterns they govern in each task file. Use subagents for verification.
-
-### Phase 5: Final Verification
-
-**File coverage audit:** Use subagents to compare the list of files you were given (or detected in Phase 1) against the files you actually produced diffs for. Every input file must have a non-empty diff. If any file is missing changes, go back and process it now.
+- 当前 Agent 按任务参考文档的实现条件、决策树与逐文件检查表处理。用户明确要求时才委派。按复杂度分批，不强制写入清单文件。
+- 可保持行为的替换直接完成。涉及调用方兼容、产品行为、生命周期归属或其他未授权风险时，先确认受影响的选择，独立部分继续。沿用核心原则中的 TODO 限制。
+- 对照输入范围逐文件核实变更、无需变更或受阻原因。复杂文件同样覆盖，检查控制流、兼容性、必要的联动改动和遗漏。只读任务交付发现和范围。
 
 The active task's reference file may add task-specific verification steps.
 
@@ -158,7 +124,7 @@ The active task's reference file may add task-specific verification steps.
 
 ## Task Registry
 
-Apply every task in this registry to the codebase unless the developer's request explicitly scopes to a subset. Each task is independent and has its own detection patterns, decision tree, and verification rules in its reference file. Run them in order from top to bottom.
+Use only the tasks that match the requested scope. Review the full registry for a whole-app migration.
 
 | Task | File | Description |
 |------|------|-------------|

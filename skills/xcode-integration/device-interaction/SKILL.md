@@ -1,6 +1,6 @@
 ---
 name: device-interaction
-description: "通过 Xcode MCP 在真机或模拟器验证应用 UI 和交互，使用截图、辅助功能层级、点击、滑动、输入及日志定位问题；不用于纯编译、单元测试或无需设备验证的改动。"
+description: "仅在用户明确要求设备或 UI 交互测试，或明确要求通过交互核实问题时使用。构建、单测、静态评审和 UI 变更本身不触发。"
 metadata:
   source: "Apple Xcode 27.1 (27A9275)"
 ---
@@ -16,14 +16,13 @@ metadata:
 
 # Device Interaction
 
-TRIGGER when: user asks to verify/test/check if the app works on device, after implementing a UI-affecting feature that needs device verification, user says "does it work", "test this", "check on device", user reports UI doesn't work as expected, need to debug touch/interaction issues.
-DO NOT TRIGGER when: user asks about unit tests only, build-only requests without device testing, code review without device testing, simulator configuration questions, changes that don't affect UI (e.g. comments, refactors, non-UI logic).
+交互范围取自当次明确请求。缺少授权时只做可用的非交互检查，并说明未验证项。
 
 ---
 
 ## 执行方式
 
-由当前代理直接执行所需验证。只有用户或适用约定授权且环境支持时才委派子代理；同一设备会话只由一个执行者操作。
+由当前代理执行。仅用户明确要求且环境支持时委派，同一设备会话始终只有一个执行者。
 
 `DeviceInteractionStartWorkspaceSession` 和 `DeviceInteractionStartSession` 返回 `interactionSessionKey`。传给 `DeviceInteractionSynthesize` 时参数名为 `interactSessionKey`；安装运行和结束会话使用各自协议中的 `interactionSessionKey`。每次新建会话后，在成功、失败或中断路径都调用 `DeviceInteractionEndSession` 清理本次不再使用的会话。
 

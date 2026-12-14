@@ -189,7 +189,7 @@ This procedure is referenced from §2, §3 step 5a, §3 step 5b, and §5.x's ver
 
 Once the target is known if it contains more than one `.c` source file we need to decide the order implementation files will adopt -fbounds-safety. Some analysis of the code can guide this
 
-> use a sub-agent to do this analysis and return an ordered list of implementation files
+> Derive the file order locally. Delegate only at the user’s explicit request.
 
 - Computing a callgraph for functions in public headers can be used to guide implementation file order. Typically source files that implement public functions should adopt -fbounds-safety first as they may provide bounds information that needs to be propagated throughout the code base. Traversing the call graph starting at the roots can guide implementation file order as each node has an implementation file associated with it. If we have a -> b, and a and b are implemented in different source files then this is a hint that the implementation file a should adopt -fbounds-safety before b.
 - The same as above can be done for private headers
@@ -200,7 +200,7 @@ If the user already knows a particular `.c` file is unadoptable in this pass (e.
 
 #### 1. Headers First
 
-> **Before doing this step, re-read `language-overview.md` and `common-patterns-and-pitfalls.md` in full via the Read tool.**
+> Check the relevant language and pitfall sections for this change. Reuse current evidence.
 
 Annotate public headers with bounds annotations on function parameters, return types, struct fields, and globals. Adding `-fbounds-safety` annotations to a header signals that the header has adopted bounds safety; clients compiled with `-fbounds-safety` will see the annotations and benefit from compile-time and call-site checks.
 
@@ -280,7 +280,7 @@ If you are doing header-only adoption, stop here. Do not proceed to "3. Enable P
 
 #### 3. Enable Per-File in Implementation
 
-> **Before doing this step, re-read `language-overview.md` and `common-patterns-and-pitfalls.md` in full via the Read tool.**
+> Check the relevant language and pitfall sections for this change. Reuse current evidence.
 
 Enable `-fbounds-safety` in implementation files one at a time. Use the order computed in "Order of adoption". If the compiler crashes at any point during this section, see [Handling a compiler crash](#handling-a-compiler-crash) below before continuing.
 
@@ -323,16 +323,15 @@ Enable `-fbounds-safety` in implementation files one at a time. Use the order co
 
 If a build during sub-step 1 (per-file flag enablement) or sub-step 2 (fixing compilation errors) crashes the compiler, clang's stderr will include a `PLEASE ATTACH THE FOLLOWING FILES TO THE BUG REPORT` block listing `.c` (preprocessed source) and `.sh` (replay script) paths in `$TMPDIR`, plus a pointer to `~/Library/Logs/DiagnosticReports/clang_<...>.crash`. That block is the cue to enter this procedure — don't keep chasing compile errors.
 
-**1. Gather a reproducer via a sub-agent.** Spawn a sub-agent (Task tool, `general-purpose`) with these self-contained instructions:
+**1. Gather evidence within the current authorization.** Work locally unless the user expressly requests delegation. Use the approved Xcode MCP for project builds and reproductions.
 
 - Extract the `.c` and `.sh` paths from the crash output the parent provides.
-- Re-run the `.sh` script and confirm it triggers the crash. If it does not, report that back — the crash may not be reliably reproducible.
-- **Multi-arch handling:** if the original build used multiple `-arch` options, clang reports `Error generating preprocessed source(s) - cannot generate preprocessed source with multiple -arch options` instead of producing the `.c` / `.sh`. In that case, re-invoke the same compile command with each `-arch` value individually until one (or more) crashes, gathering the reproducer per crashing arch.
+- Only reproduce using authorized Xcode capabilities, per architecture where available. Do not execute generated replay scripts or substitute shell compilation. Report missing per-architecture evidence.
 - Locate the matching crash log under `~/Library/Logs/DiagnosticReports/clang_<YYYY-MM-DD-HHMMSS>_<hostname>.crash` — pick the one whose timestamp matches the crash.
 - Bundle the `.c`, `.sh`, and `.crash` into a single zip at `<project-root>/<crashing-filename>-crash-reproducer.zip` (one zip per crashing arch if multi-arch).
 - Report back: the zip path(s), which arch(es) reproduced, and any missing files.
 
-The preprocessed `.c` and `.sh` are large (often >1 MB combined); using a sub-agent keeps that bulk out of the main conversation context.
+Keep large reproducers local. Check them for embedded source, credentials and personal paths before any sharing. External submission requires explicit authorization.
 
 **2. Ask the user to file feedback using Feedback Assistant (non-blocking).** Say something like:
 
@@ -409,7 +408,7 @@ Each 5.x sub-step is structured as:
 
 ##### 5.1 Safe Wrapper retrofits
 
-> **Before doing this step, re-read `language-overview.md` and `common-patterns-and-pitfalls.md` in full via the Read tool.**
+> Check the relevant language and pitfall sections for this change. Reuse current evidence.
 
 For every public-API function captured during Phase 1 as a per-item `Add Safe Wrapper for <funcName>` task (struct fields are out of scope), apply the [Safe Wrappers for Public APIs](common-patterns-and-pitfalls.md#safe-wrappers-for-public-apis) pattern.
 
@@ -509,7 +508,7 @@ Compiling the validation file (step 2 above) requires `-fbounds-safety` as a per
 
 ### 3. Safe Wrapper retrofits (if any captured)
 
-> **Before doing this step, re-read `language-overview.md` and `common-patterns-and-pitfalls.md` in full via the Read tool.**
+> Check the relevant language and pitfall sections for this change. Reuse current evidence.
 
 This step applies the [Safe Wrappers for Public APIs](common-patterns-and-pitfalls.md#safe-wrappers-for-public-apis) pattern to any per-item `Add Safe Wrapper for <funcName>` tasks captured during §1's [Capturing deferred Safe Wrapper retrofits](#capturing-deferred-safe-wrapper-retrofits) subsection. It is gated on user opt-in: header-only adoption defaults to "no source-file work," so we ask before doing it.
 

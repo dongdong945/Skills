@@ -3,7 +3,7 @@
 - 来源：Apple Xcode 27.1，构建号 27A9275；导出日期：2026-10-19。
 - 使用官方命令 `xcrun agent plugin path --plugin-format codex` 生成完整插件，再复制其中的 `skills/`；共 15 项。
 - `xcrun agent skills export --output-dir <新目录>` 在此版本只导出 10 项 portable skills，缺少翻译协调、翻译和三项无障碍技能，因此没有作为完整来源。
-- 安装位置为本目录；现有 `~/.codex/skills/workspace-skills` 软链接覆盖其上级 `skills/`，无需新增或修改软链接。
+- 当前安装通过 `~/.agents/skills/xcode-integration` 链接本目录。更新时保留本地交互授权、翻译完成态及显式委派约束，按当前实际入口核验。
 
 ## Codex 适配范围
 
